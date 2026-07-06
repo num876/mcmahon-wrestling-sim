@@ -60,9 +60,9 @@ export const ATTITUDE_INITIAL_STATE: Omit<GameState, 'sessionId'> = {
   ],
   currentSceneTitle: 'Gorilla Position',
   choices: [
-    { id: 'c1', label: 'Let Austin run wild, keep pushing the envelope', risk: 'safe', hint: 'The crowd loves it, but the Senate is watching.' },
-    { id: 'c2', label: 'Tell Michaels to drop the belt to Undertaker tonight', risk: 'bold', hint: 'Michaels will throw a fit, but it protects him from Bret.' },
-    { id: 'c3', label: 'Fire Bret Hart on the spot before he jumps', risk: 'scorched-earth', hint: 'Morale will tank, but it sends a message.' }
+    { id: 'c1', label: 'Let Austin run wild, keep pushing the envelope', risk: 'safe', category: 'creative', hint: 'The crowd loves it, but the Senate is watching.' },
+    { id: 'c2', label: 'Tell Michaels to drop the belt to Undertaker tonight', risk: 'bold', category: 'talent', hint: 'Michaels will throw a fit, but it protects him from Bret.' },
+    { id: 'c3', label: 'Fire Bret Hart on the spot before he jumps', risk: 'scorched-earth', category: 'legal', hint: 'Morale will tank, but it sends a message.' }
   ],
   gameOver: false,
   narrative: 'You are standing in Gorilla position. The crowd is deafening. The Attitude Era has begun, but WCW is still winning the ratings war. Austin is waiting to go through the curtain.',
@@ -124,9 +124,9 @@ export const ROCK_N_WRESTLING_INITIAL_STATE: Omit<GameState, 'sessionId'> = {
   ],
   currentSceneTitle: 'Madison Square Garden Backstage',
   choices: [
-    { id: 'c1', label: 'Push the MTV connection, risk alienating traditional wrestling fans', risk: 'bold', hint: 'Could pop ratings, but old-school territory fans might revolt.' },
-    { id: 'c2', label: 'Keep it traditional, book a 20-minute broadway with technical wrestling', risk: 'safe', hint: 'Keeps morale steady but won\'t move the needle.' },
-    { id: 'c3', label: 'Raid the AWA for their top stars, offering massive guaranteed money', risk: 'scorched-earth', hint: 'Drains cash instantly, but spikes heat and cripples rivals.' }
+    { id: 'c1', label: 'Push the MTV connection, risk alienating traditional wrestling fans', risk: 'bold', category: 'pr', hint: 'Could pop ratings, but old-school territory fans might revolt.' },
+    { id: 'c2', label: 'Keep it traditional, book a 20-minute broadway with technical wrestling', risk: 'safe', category: 'creative', hint: 'Keeps morale steady but won\'t move the needle.' },
+    { id: 'c3', label: 'Raid the AWA for their top stars, offering massive guaranteed money', risk: 'scorched-earth', category: 'financial', hint: 'Drains cash instantly, but spikes heat and cripples rivals.' }
   ],
   gameOver: false,
   narrative: 'The dressing room smells of cigar smoke and baby oil. You\'ve bet the house on WrestleMania. The traditional promoters want to see you fail. Hulk is doing press in LA, and Piper is pacing the halls.',
@@ -190,9 +190,9 @@ export const NEW_GENERATION_INITIAL_STATE: Omit<GameState, 'sessionId'> = {
   ],
   currentSceneTitle: 'Titan Towers Boardroom',
   choices: [
-    { id: 'c1', label: 'Push the smaller technical guys as the "New Generation"', risk: 'safe', hint: 'Helps distance from the steroid era, but ratings might be soft.' },
-    { id: 'c2', label: 'Bring in cartoonish gimmicks to appeal to kids', risk: 'bold', hint: 'Alienates older fans and the locker room, but could sell merch.' },
-    { id: 'c3', label: 'Deny all steroid allegations publicly and aggressively push huge guys anyway', risk: 'scorched-earth', hint: 'Massive legal risk. Senate Heat will explode.' }
+    { id: 'c1', label: 'Push the smaller technical guys as the "New Generation"', risk: 'safe', category: 'creative', hint: 'Helps distance from the steroid era, but ratings might be soft.' },
+    { id: 'c2', label: 'Bring in cartoonish gimmicks to appeal to kids', risk: 'bold', category: 'creative', hint: 'Alienates older fans and the locker room, but could sell merch.' },
+    { id: 'c3', label: 'Deny all steroid allegations publicly and aggressively push huge guys anyway', risk: 'scorched-earth', category: 'pr', hint: 'Massive legal risk. Senate Heat will explode.' }
   ],
   gameOver: false,
   narrative: 'The federal government is breathing down your neck. The steroid trials have tarnished the brand, and the golden goose has flown the coop. RAW is premiering, and you need a new direction fast.',
@@ -261,9 +261,9 @@ export const RUTHLESS_AGGRESSION_INITIAL_STATE: Omit<GameState, 'sessionId'> = {
   ],
   currentSceneTitle: 'WWE Boardroom - The Draft',
   choices: [
-    { id: 'c1', label: 'Draft the OVW Rookies (Lesnar, Cena, Orton) to SmackDown to build the future', risk: 'safe', hint: 'Secures the future and keeps morale high, but might lack immediate star power.' },
-    { id: 'c2', label: 'Draft established main eventers (Undertaker, Angle) to RAW to pop ratings', risk: 'bold', hint: 'Pops RAW ratings, but leaves SmackDown starving for star power.' },
-    { id: 'c3', label: 'Draft the nWo as a single faction and give them complete control', risk: 'scorched-earth', hint: 'Massive initial heat, but toxic to the locker room. Politics will explode.' }
+    { id: 'c1', label: 'Draft the OVW Rookies (Lesnar, Cena, Orton) to SmackDown to build the future', risk: 'safe', category: 'talent', hint: 'Secures the future and keeps morale high, but might lack immediate star power.' },
+    { id: 'c2', label: 'Draft established main eventers (Undertaker, Angle) to RAW to pop ratings', risk: 'bold', category: 'talent', hint: 'Pops RAW ratings, but leaves SmackDown starving for star power.' },
+    { id: 'c3', label: 'Draft the nWo as a single faction and give them complete control', risk: 'scorched-earth', category: 'creative', hint: 'Massive initial heat, but toxic to the locker room. Politics will explode.' }
   ],
   gameOver: false,
   narrative: 'The Monday Night Wars are over. You bought WCW. But now you have a different problem: the roster is severely bloated and egos are clashing. Tonight, the WWE will split into two distinct brands: RAW and SmackDown. The draft begins now.',
@@ -373,9 +373,9 @@ export const TKO_ERA_INITIAL_STATE: Omit<GameState, 'sessionId'> = {
   ],
   currentSceneTitle: 'TKO Executive Suite',
   choices: [
-    { id: 'c1', label: 'Stay the course with the "Paul Levesque Era" focus on long-term storytelling.', risk: 'safe', hint: 'Morale and fan sentiment remain high, but TKO board might want faster growth.' },
-    { id: 'c2', label: 'Aggressively push international Premium Live Events to secure massive site fees.', risk: 'bold', hint: 'Huge boost to cash reserves, but exhausts the roster with travel.' },
-    { id: 'c3', label: 'Bring Vince McMahon back in a "creative consultant" role to shock the industry.', risk: 'scorched-earth', hint: 'Massive PR disaster. Netflix deal in jeopardy. Morale drops to zero.' }
+    { id: 'c1', label: 'Stay the course with the "Paul Levesque Era" focus on long-term storytelling.', risk: 'safe', category: 'creative', hint: 'Morale and fan sentiment remain high, but TKO board might want faster growth.' },
+    { id: 'c2', label: 'Aggressively push international Premium Live Events to secure massive site fees.', risk: 'bold', category: 'financial', hint: 'Huge boost to cash reserves, but exhausts the roster with travel.' },
+    { id: 'c3', label: 'Bring Vince McMahon back in a "creative consultant" role to shock the industry.', risk: 'scorched-earth', category: 'pr', hint: 'Massive PR disaster. Netflix deal in jeopardy. Morale drops to zero.' }
   ],
   gameOver: false,
   narrative: 'It is the summer of 2026. The historic 10-year Netflix deal is in full swing, completely changing the landscape of wrestling media. WWE is hotter than it has been in two decades. But Vince McMahon is gone, ousted from the company he built. WWE is now part of TKO Group Holdings, alongside the UFC. You are Triple H, answering to Ari Emanuel and the board. The pressure for record profits has never been higher.',
