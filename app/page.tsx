@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Trophy } from 'lucide-react'
+import { Trophy, User } from 'lucide-react'
 
 const ERAS = [
   {
@@ -44,6 +44,37 @@ export default function EraSelect() {
         <p className="text-secondary-text tracking-widest uppercase text-sm md:text-base font-bold">A Narrative Business Simulation</p>
       </div>
 
+      {/* Career Mode Banner */}
+      <div className="z-10 w-full max-w-7xl mb-10">
+        <div className="bg-gradient-to-r from-accent/20 via-surface to-accent/20 border border-accent/40 rounded-lg p-8 flex flex-col md:flex-row items-center justify-between gap-6 hover:border-accent/70 hover:shadow-[0_0_40px_rgba(201,39,45,0.15)] transition-all group">
+          <div className="flex items-center gap-6">
+            <User className="w-16 h-16 text-accent opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-transform" />
+            <div>
+              <h2 className="font-bebas text-4xl text-primary-text tracking-wider">Career Mode</h2>
+              <p className="text-secondary-text font-serif italic max-w-lg">
+                &quot;Create your wrestler. Claw your way from dark match nobody to main-eventing WrestleMania — all while navigating backstage politics, faction wars, and the TKO corporate machine.&quot;
+              </p>
+              <div className="mt-2 flex gap-3">
+                <span className="text-[9px] uppercase tracking-widest bg-background border border-border px-2 py-0.5 rounded text-secondary-text">TKO Era 2026</span>
+                <span className="text-[9px] uppercase tracking-widest bg-background border border-border px-2 py-0.5 rounded text-secondary-text">Custom Character</span>
+                <span className="text-[9px] uppercase tracking-widest bg-background border border-border px-2 py-0.5 rounded text-secondary-text">Mid-Match Choices</span>
+              </div>
+            </div>
+          </div>
+          <Link
+            href="/career/create"
+            className="px-8 py-4 bg-accent hover:bg-accent/90 text-white font-bebas text-2xl rounded transition-colors whitespace-nowrap shadow-[0_0_20px_rgba(201,39,45,0.3)]"
+          >
+            CREATE WRESTLER
+          </Link>
+        </div>
+      </div>
+
+      {/* Booking Mode Header */}
+      <div className="z-10 text-center mb-6">
+        <p className="text-secondary-text tracking-widest uppercase text-[10px] font-bold">— or run the company —</p>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 z-10 w-full max-w-7xl">
         {ERAS.map((era) => (
           <div key={era.id} className="bg-surface border border-border p-8 rounded-md flex flex-col items-center text-center transition-all hover:border-gold/50 hover:shadow-[0_0_30px_rgba(212,160,23,0.1)] group">
@@ -71,3 +102,4 @@ export default function EraSelect() {
     </main>
   )
 }
+
