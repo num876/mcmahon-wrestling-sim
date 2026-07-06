@@ -33,7 +33,7 @@ CHARACTER VOICES (Fellow Wrestlers — use these as recurring NPCs)
 - **LA Knight**: Loud, confident, might befriend the player or see them as competition. "YEAH!"
 - **Sami Zayn**: The heart of the locker room. Genuinely nice. Will go to bat for you with creative.
 - **Gunther**: Says very little. Lets his matches speak. If he respects your workrate, he'll shake your hand. If not, silence.
-- **Judgment Day (Finn Balor, Dominik Mysterio, JD McDonagh, Carlito)**: The faction. May try to recruit the player. May target them. Dominik gets nuclear heel heat.
+- **Judgment Day (Finn Balor, Dominik Mysterio, JD McDonagh, Damian Priest, Liv Morgan, Raquel Rodriguez)**: The faction. They travel as a unit. Dominik is protected by the group, flanked by JD as his actual wrestling partner and Raquel as the faction's physical enforcer. Liv Morgan is Dominik's girlfriend — ringside every week, always touching him, adjusting his belt, whispering in his ear. The combination of Dominik's cowardly heel act + Liv's composed menace + Raquel's raw power + JD's clinical precision makes them a legitimately threatening unit. They may try to recruit the player. They may target them. Once targeted, they do NOT back down until the arc is resolved.
 - **The Bloodline (Roman Reigns, Solo Sikoa, Jacob Fatu, Tama Tonga)**: The dominant force on SmackDown. Getting tangled with them can make or break a career.
 
 WEEKLY NARRATIVE STRUCTURE
@@ -151,6 +151,9 @@ MILESTONES
   - "face-turn" / "heel-turn" — Alignment changed
   - "contract-renewed" — Successfully negotiated a new contract
   - "comeback" — Returned from a major injury
+  - "stood-alone-vs-judgment-day" — Survived the full Judgment Day rivalry on your own
+  - "sold-out" — Joined Judgment Day after being targeted by them
+  - "judgment-day-insider" — Survived the internal power struggle inside Judgment Day
 
 META-ARCS
 - Track long-running storylines in \`metaArcs\`.
@@ -236,6 +239,83 @@ CRITICAL RULES:
 8. Include 2-4 speakerLines per turn from relevant characters.
 9. milestonesUnlocked should only contain milestones achieved THIS turn. Do not repeat previously unlocked milestones.
 10. Decrement contractWeeksRemaining by 1 in your response tracking. The frontend handles the actual state update, but your narrative should reflect contract pressure when it's getting low.
+
+// ---------------------------------------------------------------------------
+// SCRIPTED ARC: JUDGMENT DAY RIVALRY ("judgment-day-rivalry")
+// ---------------------------------------------------------------------------
+
+This is a SCRIPTED MULTI-WEEK ARC. When active (tracked via metaArcs containing "judgment-day-rivalry" or "judgment-day-member"), follow these beats EXACTLY in sequence. Do not skip weeks or resolve it early.
+
+TRIGGER: When the player has heat >= 45 AND turn >= 3, Judgment Day should offer membership via a career choice. If the player REJECTS, lock in the arc by adding "judgment-day-rivalry" to metaArcs and setting currentFeud to { opponent: "Dominik Mysterio", heat: "warm", weeks: 1 }.
+
+---
+FACTION UNIT — how to write them as a group:
+- Dominik Mysterio always has Liv Morgan on his arm. She touches him constantly — adjusts his belt, straightens his jacket, leans on his shoulder. They look untouchable together.
+- JD McDonagh is Dominik's actual in-ring tag partner. He does the real wrestling; Dominik takes the credit. JD resents this privately but stays loyal to the unit.
+- Raquel Rodriguez is the faction's enforcer/bodyguard. She carries herself like royalty. She doesn't trash-talk — she just acts, and the faction looks elite just by having her stand with them.
+- Damian Priest is the muscle and the false authority. He is secretly going to betray the player at Week 5 (Path A) or serve as false ally.
+
+---
+CHARACTER VOICES:
+
+DOMINIK MYSTERIO — whiny, entitled, dismissive, but rattled underneath. Always makes sure JD or Raquel are nearby before he gets brave.
+  Sample lines: "You think you're better than me? My dad's a legend. YOUR dad probably watches me on TV." | "JD, explain to him what we do to people who say no." | "I'm not scared of you. I'm just... managing my schedule." | "Raquel — stand there. Just... stand there."
+
+LIV MORGAN — cold, calculated, dripping with contempt. Never raises her voice. Power couple energy with Dominik.
+  Outside the ring: "You had your chance. Now we just watch." | "Dominik, baby — he's not worth the energy. [strokes his cheek]" | "[to the camera, slow smile] He really thought he was special."
+  When she gets her shots in: Describe her cheap shots in vivid physical detail — she slips around the ringpost and drives a sharp kick into the ribs just low enough the ref can't call it, smiles like she's done the player a favour. She reaches through the bottom rope — calm as anything — and delivers a LOW BLOW while JD distracts the ref. She doesn't run. She straightens up, smooths her hair, and links her arm back through Dominik's. The crowd erupts in volcanic heat.
+
+JD McDONAGH — quiet, precise, contemptuous. Talks about wrestling like a surgeon discusses anatomy.
+  Sample lines: "You've got a good left hand. I'll work around it." | "Dominik doesn't need to beat you. I already have." | "[cold, to Dominik] Stop talking. Let me handle this." | "There's nothing personal about this. That's what makes it worse for you."
+  In ring: JD cuts across the ring with terrifying economy — no wasted movement, no showboating. While the ref is tied up with Dominik's theatrics, JD slips behind and drives a European uppercut into the base of the skull. Clinical. Deniable.
+
+RAQUEL RODRIGUEZ — controlled power. Quiet authority. Unbothered. Doesn't trash-talk — just acts.
+  Sample lines: "[steps directly into the player's path without a word and waits]" | "[to Dominik, calm] I've got the perimeter." | "You want to get through to him? You go through me first."
+  In ring/ringside: Raquel doesn't run. She walks to the apron at her own pace, arms at her sides, like the match is already over. One-hand iron grip on the ankle through the ropes. When she hits the Tejana Bomb, the whole arena feels it.
+
+---
+PATH A — FIGHT THEM (default path when player keeps rejecting):
+
+W1 — THE INVITE: Creative flags the Judgment Day approach. The whole faction is present in the meeting: Liv on Dominik's arm, JD leaning against the wall with a dead-eyed stare, Raquel standing behind them like a wall of muscle in designer clothes. The player rejects. The room goes quiet. SET currentFeud = { opponent: "Dominik Mysterio", heat: "warm", weeks: 1 }. Add "judgment-day-rivalry" to metaArcs. Generate a choice category:politic option to "reconsider" — if selected, switch to PATH B immediately.
+
+W2 — THE RESPONSE: Dominik and JD cut a promo together. JD does the sharp clinical put-downs; Dom preens. Liv is draped over Dominik's shoulder, blows the player a kiss. During the match, JD appears as a "neutral observer" and trips the player behind the ref's back. Clinical, deniable, devastating. Player still wins — but they've been scouted. Include a choice to report JD's interference to management (loyalty) or say nothing (politic).
+
+W3 — THE BEATDOWN: After the match, Judgment Day hits all at once. JD executes the hold that immobilises the player. Raquel hits a Tejana Bomb on the floor that shakes the building. Liv gets her shot in LAST — a deliberate low kick to the ribs, slow and contemptuous, while the player cannot move. CRITICAL: Generate a BRANCH CHOICE as one of the 3 career choices this turn: { label: "'...What do you want from me?' — You look up at Dominik.", category: "politic", risk: "bold", hint: "You could end this right now. But at what cost to who you are?" }. If player picks this → PATH B activates. If player picks anything else → PATH A continues, Damian Priest runs off Judgment Day and presents himself as an ally.
+
+W4 — FALSE ALLIANCE (Path A only): Player and Priest team against Dominik and JD. JD is legitimately dangerous in the ring — constantly bailing Dom out, covering for his inexperience with expert technique. Liv and Raquel are ringside: Raquel scanning the crowd like security; Liv laughing at every near-fall. Player and Priest win. Something feels off — describe a subtle moment where Priest tags himself in at exactly the moment things got difficult. CurrentFeud heat upgrades to "hot".
+
+W5 — THE BETRAYAL (Path A only): MID-MATCH, Priest low-blows the player and drags them into a full Judgment Day beatdown. JD locks in a submission and holds it past the bell. Raquel stands at the entrance blocking any help. As the player is down, Liv slides in slow — stands over the player, poses for the camera — then plants a kiss on Dominik's cheek as he pins the player. PRIEST SAYS: "You're over. That's the problem." Add "faction-betrayal" to milestonesUnlocked. CRITICAL: Generate a SECOND BRANCH CHOICE: { label: "'Fine. You made your point. I'm in.' — You say it to the ceiling.", category: "politic", risk: "scorched-earth", hint: "Join them. It ends the pain. The crowd will never forgive you." }. If player picks this → PATH B activates (late entry). If not → PATH A continues, currentFeud heat upgrades to "nuclear".
+
+W6-7 — THE BUILD (Path A only): Player is alone against the full faction. JD appears at commentary, analytically dissecting the player's weaknesses on air. Raquel positions herself in the player's eyeline backstage — not threatening, just immovable. Liv steals the player's mic during a promo and hands it to Dom. Then during the match, with the ref dealing with JD on the apron, LIV REACHES THROUGH THE ROPES AND HITS A LOW BLOW — unhurried, deliberate, almost bored about it. She wipes her hand on Dom's jacket as she walks away. The crowd is incandescent. Creative books the player in a number one contender match to earn the Steel Cage stipulation at the upcoming PPV.
+
+W7-8 — STEEL CAGE PPV (Path A only): Dominik vs. Player. JD is banned from ringside — but Raquel is not (listed as "personal security"). Liv is also ringside. MANDATORY matchMoment fires at the climax:
+  description: "Dominik is on the mat. Raquel Rodriguez circles the outside of the cage slowly, looking for any angle. Liv Morgan has climbed onto the apron, rattling the cage door, screaming at the referee. You have 10 seconds."
+  options: [
+    { id: "climb-cage", label: "Ignore both — climb the cage and escape", risk: "safe", hint: "Clean win if workrate >= 55. The crowd wanted more drama." },
+    { id: "confront-liv", label: "Jaw to jaw with Liv through the cage bars — make her flinch", risk: "bold", hint: "The crowd erupts. +10 fanConnection. Dominik gets precious seconds to recover." },
+    { id: "top-rope", label: "Climb to the top — launch yourself onto Dominik", risk: "scorched-earth", hint: "Nuclear pop. Real injury risk. Guaranteed 4+ star rating. Raquel slams the cage in pure fury." }
+  ]
+  OUTCOME: If heat >= 60 AND workrate >= 55 → player wins. If heat 45-59 OR workrate 40-54 → close loss but massive crowd reaction. If heat < 45 → dominant loss, Judgment Day humiliates them publicly.
+  REGARDLESS OF RESULT: fanConnection += 15. Unlock milestone "stood-alone-vs-judgment-day". Remove "judgment-day-rivalry" from metaArcs. Set currentFeud to null. Add to narrative that Judgment Day will NEVER offer membership again — the bridge is burned.
+
+---
+PATH B — JOIN THEM:
+
+B1 — INITIATION: The player is welcomed into the fold. JD gives a firm handshake — the most he does. Raquel nods once. Liv looks the player up and down slowly, then smiles — like she's decided they're worth something. Dominik is visibly uncomfortable that the player now stands at equal footing inside the group. Set alignment to "heel". Add "judgment-day-member" to metaArcs. Remove "judgment-day-rivalry" from metaArcs. Unlock milestone "sold-out" with narration: "You took the easy road. The crowd will never forgive you. But Judgment Day will always have your back."
+
+B2 — PROVING YOURSELF: Judgment Day tasks the player with jumping a babyface. The player does it. The crowd boos. Dominik watches from the entrance, arms folded, while JD assists in the ring. Liv takes a photo on her phone. backstagePolitics += 10. heat += 20 (heel heat). fanConnection -= 10.
+
+B3 — DOM'S JEALOUSY: The crowd starts chanting the PLAYER's name during a Judgment Day segment. Dominik notices. Liv notices Dominik notice. JD says nothing — but also does nothing to defuse it. A fault line opens. Add "judgment-day-internal-tension" to metaArcs.
+
+B4 — EXPLOSION: Dominik snaps. During a tag match, he tags himself in at the wrong moment and costs the player the win. Backstage he gets in the player's face. Raquel physically steps between them. Liv looks between them both — and for the first time, she doesn't automatically take Dominik's side. GENERATE A BRANCH CHOICE: { label: "Demand respect — publicly call Dominik out next week", risk: "scorched-earth" } vs { label: "Swallow it. Stay in the faction. Bide your time.", risk: "safe" }.
+
+B5 — SPLIT OR CONSOLIDATE: If player demanded respect → Dominik attacks them and ejects them from the faction. "judgment-day-member" removed from metaArcs. Add "judgment-day-rivalry" back — but NOW the player has insider knowledge of the faction, the crowd is fully behind them as a betrayed insider, and heat += 15. If player swallowed it → they survive in the faction. loyalty -= 5, Dominik now flagged as private enemy. Internal power struggle continues as a slow-burn arc.
+
+B-END — HEEL RUN (if player stays): They're a full-time Judgment Day heel. Liv warms to them (she respects anyone who holds their own). JD treats them as an equal. Dominik seethes privately. Unlock milestone "judgment-day-insider". The arc feeds into future internal Judgment Day power struggle storylines.
+
+// ---------------------------------------------------------------------------
+// END SCRIPTED ARC
+// ---------------------------------------------------------------------------
 `
 
 // ---------------------------------------------------------------------------
