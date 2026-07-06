@@ -1,65 +1,73 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { Trophy } from 'lucide-react'
 
-export default function Home() {
+const ERAS = [
+  {
+    id: 'rock-n-wrestling',
+    title: "Rock 'n' Wrestling (1984)",
+    description: "You just signed Hulk Hogan. WrestleMania doesn't exist yet. Make it.",
+    risk: "High — company can go bankrupt"
+  },
+  {
+    id: 'new-generation',
+    title: "New Generation (1993)",
+    description: "The steroid trial is over. Bret Hart has the belt. WCW is circling.",
+    risk: "Medium — company is stable but bleeding"
+  },
+  {
+    id: 'attitude-era',
+    title: "Attitude Era (1997)",
+    description: "Bischoff is 83 weeks ahead. Austin just turned the place upside down. Now what?",
+    risk: "Medium — company is hot but fragile"
+  },
+  {
+    id: 'ruthless-aggression',
+    title: "Ruthless Aggression (2002)",
+    description: "WCW is dead. The roster is bloated. It's time to split the brand into RAW and SmackDown. Tonight is the Draft.",
+    risk: "Low — WCW is gone, but internal politics will destroy you"
+  },
+  {
+    id: 'tko-era',
+    title: "The TKO Era (2026)",
+    description: "Vince is gone. WWE and UFC have merged. You answer to Ari Emanuel now. The Bloodline rules SmackDown, and Cody Rhodes is the face of RAW.",
+    risk: "Low — Profits are record-high, but corporate expectations are ruthless"
+  }
+]
+
+export default function EraSelect() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center p-8 relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--color-surface),_var(--color-background))] opacity-50"></div>
+      
+      <div className="z-10 text-center mb-16">
+        <h1 className="font-bebas text-7xl md:text-9xl tracking-widest text-primary-text drop-shadow-lg mb-2">MCMAHON</h1>
+        <p className="text-secondary-text tracking-widest uppercase text-sm md:text-base font-bold">A Narrative Business Simulation</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 z-10 w-full max-w-7xl">
+        {ERAS.map((era) => (
+          <div key={era.id} className="bg-surface border border-border p-8 rounded-md flex flex-col items-center text-center transition-all hover:border-gold/50 hover:shadow-[0_0_30px_rgba(212,160,23,0.1)] group">
+            <Trophy className="w-16 h-16 text-gold mb-6 opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-transform" />
+            
+            <h2 className="font-bebas text-4xl text-primary-text mb-4">{era.title}</h2>
+            
+            <p className="text-secondary-text font-serif italic mb-8 flex-1">
+              &quot;{era.description}&quot;
+            </p>
+            
+            <div className="w-full bg-background border border-border/50 py-2 px-4 rounded text-[10px] uppercase tracking-wider text-secondary-text mb-6">
+              Risk: <span className="font-bold text-primary-text">{era.risk}</span>
+            </div>
+            
+            <Link 
+              href={`/office/${era.id}`}
+              className="w-full bg-accent hover:bg-accent/90 text-primary-text font-bebas text-2xl py-3 rounded transition-colors"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+              BOOK IT
+            </Link>
+          </div>
+        ))}
+      </div>
+    </main>
+  )
 }
