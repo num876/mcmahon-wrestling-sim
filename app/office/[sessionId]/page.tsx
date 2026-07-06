@@ -194,7 +194,7 @@ export default function TitanTowers() {
         
         setMessages([
           ...newMessages, 
-          { role: 'assistant', content: fullJson } // Store raw response in history
+          { role: 'model', content: fullJson } // Store raw response in history
         ])
       } catch (e) {
         console.error('Failed to parse Gemini JSON:', e)
