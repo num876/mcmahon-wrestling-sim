@@ -100,30 +100,30 @@ export default function CharacterCreate() {
   const stepTitles = ['The Era', 'Identity', 'Origin', 'Background', 'Style', 'Alignment']
 
   return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center p-8 relative overflow-hidden">
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-4 py-8 md:p-8 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--color-surface),_var(--color-background))] opacity-50" />
 
       <div className="z-10 w-full max-w-2xl">
         {/* Progress */}
-        <div className="flex items-center justify-center gap-2 mb-8">
+        <div className="flex items-center justify-center gap-1 md:gap-2 mb-6 md:mb-8">
           {stepTitles.map((title, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+            <div key={i} className="flex items-center gap-1 md:gap-2">
+              <div className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
                 i <= step ? 'bg-accent text-white' : 'bg-surface border border-border text-secondary-text'
               }`}>
                 {i + 1}
               </div>
               {i < stepTitles.length - 1 && (
-                <div className={`w-8 h-0.5 ${i < step ? 'bg-accent' : 'bg-border'}`} />
+                <div className={`w-4 md:w-8 h-0.5 ${i < step ? 'bg-accent' : 'bg-border'}`} />
               )}
             </div>
           ))}
         </div>
 
-        <h1 className="font-bebas text-5xl text-center text-primary-text tracking-wider mb-2 text-glow">
+        <h1 className="font-bebas text-4xl md:text-5xl text-center text-primary-text tracking-wider mb-1 text-glow">
           {stepTitles[step]}
         </h1>
-        <p className="text-center text-secondary-text text-sm mb-8">
+        <p className="text-center text-secondary-text text-sm mb-6 md:mb-8">
           {step === 0 && 'When does your journey begin?'}
           {step === 1 && 'Who are you?'}
           {step === 2 && 'Where did you come from?'}
@@ -143,12 +143,12 @@ export default function CharacterCreate() {
 
         {/* Step 0: Era */}
         {step === 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {ERAS.map(e => (
               <button
                 key={e.id}
                 onClick={() => setEra(e.id)}
-                className={`p-4 rounded border text-left transition-all duration-300 ${
+                className={`p-4 rounded border text-left transition-all duration-300 touch-target ${
                   era === e.id 
                     ? 'border-gold bg-gold/10 shadow-[0_0_20px_rgba(212,160,23,0.2)]' 
                     : 'border-border hover:border-gold/50 bg-surface'
@@ -192,12 +192,12 @@ export default function CharacterCreate() {
 
         {/* Step 2: Origin */}
         {step === 2 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {ORIGINS.map(o => (
               <button
                 key={o.id}
                 onClick={() => setOrigin(o.id)}
-                className={`p-4 rounded border text-left transition-all duration-300 ${
+                className={`p-4 rounded border text-left transition-all duration-300 touch-target ${
                   origin === o.id 
                     ? 'border-gold bg-gold/10 shadow-[0_0_20px_rgba(212,160,23,0.2)]' 
                     : 'border-border hover:border-gold/50 bg-surface'
@@ -240,13 +240,13 @@ export default function CharacterCreate() {
         {step === 4 && (
           <div>
             <p className="text-xs text-gold text-center mb-4">{styles.length}/2 selected</p>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {STYLES.map(s => (
                 <button
                   key={s.id}
                   onClick={() => toggleStyle(s.id)}
                   disabled={styles.length >= 2 && !styles.includes(s.id)}
-                  className={`p-4 rounded border text-center transition-all duration-300 ${
+                  className={`p-4 rounded border text-center transition-all duration-300 touch-target ${
                     styles.includes(s.id)
                       ? 'border-gold bg-gold/10 shadow-[0_0_20px_rgba(212,160,23,0.2)]' 
                       : styles.length >= 2 
@@ -297,11 +297,11 @@ export default function CharacterCreate() {
         </AnimatePresence>
 
         {/* Navigation */}
-        <div className="flex justify-between mt-8">
+        <div className="flex justify-between mt-6 md:mt-8 pb-safe">
           {step > 0 ? (
             <button
               onClick={() => setStep(step - 1)}
-              className="px-6 py-3 border border-border text-secondary-text rounded hover:border-gold/50 transition-colors"
+              className="px-6 py-3 border border-border text-secondary-text rounded hover:border-gold/50 transition-colors touch-target"
             >
               Back
             </button>
@@ -311,7 +311,7 @@ export default function CharacterCreate() {
             <button
               onClick={() => canProceed() && setStep(step + 1)}
               disabled={!canProceed()}
-              className={`px-8 py-3 rounded font-bebas text-xl tracking-wider flex items-center gap-2 transition-all ${
+              className={`px-8 py-3 rounded font-bebas text-xl tracking-wider flex items-center gap-2 transition-all touch-target ${
                 canProceed()
                   ? 'bg-accent hover:bg-accent/90 text-white cursor-pointer'
                   : 'bg-surface text-secondary-text cursor-not-allowed'
@@ -322,7 +322,7 @@ export default function CharacterCreate() {
           ) : (
             <button
               onClick={handleStart}
-              className="px-8 py-3 bg-gold hover:bg-gold/90 text-background font-bebas text-xl tracking-wider rounded flex items-center gap-2 transition-all shadow-[0_0_30px_rgba(212,160,23,0.3)]"
+              className="px-8 py-3 bg-gold hover:bg-gold/90 text-background font-bebas text-xl tracking-wider rounded flex items-center gap-2 transition-all shadow-[0_0_30px_rgba(212,160,23,0.3)] touch-target"
             >
               BEGIN YOUR CAREER <ChevronRight size={18} />
             </button>
