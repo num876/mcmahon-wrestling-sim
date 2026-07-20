@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
-import { CAREER_SYSTEM_PROMPT, buildCareerUserMessage } from '@/lib/career-prompt'
+import { zodResponseFormat } from 'openai/helpers/zod'
+import { getCareerSystemPrompt, buildCareerUserMessage, CareerResponseSchema } from '@/lib/career-prompt'
 import { CareerState } from '@/types/career'
 
 const openai = new OpenAI({
@@ -9,20 +10,28 @@ const openai = new OpenAI({
 
 export async function POST(request: NextRequest) {
   try {
-    const { state, playerChoice, matchMomentChoice } = await request.json() as {
+    const { state, playerChoice, matchMomentChoice, matchMomentStep, messageHistory } = await request.json() as {
       state: CareerState
       playerChoice: string
       matchMomentChoice?: string
+      matchMomentStep?: number
+      messageHistory?: { role: 'user' | 'model' | 'assistant'; content: string }[]
     }
 
-    const userMessage = buildCareerUserMessage(state, playerChoice, matchMomentChoice)
+    const history = (messageHistory || []).map(m => ({
+      role: (m.role === 'model' ? 'assistant' : 'user') as 'user' | 'assistant',
+      content: m.content
+    }))
+
+    const userMessage = buildCareerUserMessage(state, playerChoice, matchMomentChoice, matchMomentStep)
 
     const stream = await openai.chat.completions.create({
       model: 'gpt-4o',
       stream: true,
-      response_format: { type: 'json_object' },
+      response_format: zodResponseFormat(CareerResponseSchema, "career_response"),
       messages: [
-        { role: 'system', content: CAREER_SYSTEM_PROMPT },
+        { role: 'system', content: getCareerSystemPrompt(state) },
+        ...history,
         { role: 'user', content: userMessage }
       ],
       temperature: 0.9,
@@ -44,10 +53,10 @@ export async function POST(request: NextRequest) {
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }
     })
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Career API Error:', error)
     return NextResponse.json(
-      { error: error.message || 'Career API failed' },
+      { error: (error as Error).message || 'Career API failed' },
       { status: 500 }
     )
   }

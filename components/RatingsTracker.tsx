@@ -5,27 +5,72 @@ interface RatingsTrackerProps {
 }
 
 export function RatingsTracker({ state }: RatingsTrackerProps) {
-  // Mock historical data if not provided (for first few turns)
-  const rawRatings = state.historicalRatings || [2.1, 2.3, 2.5, 2.7, 2.9, state.weeklyRating]
-  const nitroRatings = state.historicalNitroRatings || [3.0, 3.2, 3.4, 3.5, 3.8, state.wcwThreatLevel / 20]
-  
-  const minRating = 1.0
-  const maxRating = 6.0
-  
-  // Simple sparkline height calc
-  const getHeight = (rating: number) => {
-    const percentage = ((rating - minRating) / (maxRating - minRating)) * 100
-    return `${Math.max(5, Math.min(100, percentage))}%`
-  }
-
-  const isLosing = state.weeklyRating < (state.wcwThreatLevel / 20)
-
   const isTko = state.eraId === 'tko-era'
   const isRockNWrestling = state.eraId === 'rock-n-wrestling'
   
   let competitionName = 'Nitro'
   if (isTko) competitionName = 'AEW Dynamite'
   if (isRockNWrestling) competitionName = 'JCP / NWA'
+
+  // --- TKO MODE DATA ---
+  if (isTko) {
+    const stream = state.streamEngagement || 200
+    const board = state.boardHeat || 20
+    
+    return (
+      <div className="bg-surface border border-border p-4 rounded-md">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="font-bebas text-2xl tracking-wide text-primary-text">Metrics & Governance</h3>
+        </div>
+        
+        <div className="flex flex-col gap-4">
+          <div>
+            <div className="flex justify-between text-xs font-mono text-secondary-text mb-1">
+              <span>STREAM ENGAGEMENT</span>
+              <span className="text-primary-text">{stream}M mins</span>
+            </div>
+            <div className="w-full h-2 bg-background rounded-full overflow-hidden">
+              <div className="h-full bg-gold transition-all" style={{ width: `${Math.min(100, (stream / 600) * 100)}%` }}></div>
+            </div>
+          </div>
+          
+          <div>
+            <div className="flex justify-between text-xs font-mono text-secondary-text mb-1">
+              <span>BOARD HEAT</span>
+              <span className={board > 70 ? 'text-accent animate-pulse' : 'text-primary-text'}>{board}%</span>
+            </div>
+            <div className="w-full h-2 bg-background rounded-full overflow-hidden">
+              <div className="h-full bg-accent transition-all" style={{ width: `${board}%` }}></div>
+            </div>
+          </div>
+          
+          <div>
+            <div className="flex justify-between text-xs font-mono text-secondary-text mb-1">
+              <span>LEGACY LOYALTY</span>
+              <span className={state.legacyLoyalty! < 40 ? 'text-accent' : 'text-primary-text'}>{state.legacyLoyalty || 100}%</span>
+            </div>
+            <div className="w-full h-2 bg-background rounded-full overflow-hidden">
+              <div className="h-full bg-blue-500 transition-all" style={{ width: `${state.legacyLoyalty || 100}%` }}></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // --- CLASSIC RATINGS WAR MODE ---
+  const rawRatings = state.historicalRatings || [2.1, 2.3, 2.5, 2.7, 2.9, state.weeklyRating]
+  const nitroRatings = state.historicalNitroRatings || [3.0, 3.2, 3.4, 3.5, 3.8, state.wcwThreatLevel / 20]
+  
+  const minRating = 1.0
+  const maxRating = 6.0
+  
+  const getHeight = (rating: number) => {
+    const percentage = ((rating - minRating) / (maxRating - minRating)) * 100
+    return `${Math.max(5, Math.min(100, percentage))}%`
+  }
+
+  const isLosing = state.weeklyRating < (state.wcwThreatLevel / 20)
 
   return (
     <div className="bg-surface border border-border p-4 rounded-md">
@@ -39,11 +84,9 @@ export function RatingsTracker({ state }: RatingsTrackerProps) {
       </div>
 
       <div className="relative h-24 flex items-end justify-between border-b border-l border-border pt-4 pr-2 pb-1 pl-1">
-        {/* Y-axis markers */}
         <div className="absolute -left-1 text-[8px] text-secondary-text bottom-0 -translate-x-full">1.0</div>
         <div className="absolute -left-1 text-[8px] text-secondary-text top-0 -translate-x-full">6.0</div>
         
-        {/* Chart columns */}
         {rawRatings.map((rating, i) => {
           const nitro = nitroRatings[i] || 3.0
           return (

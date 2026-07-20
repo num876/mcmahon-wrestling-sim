@@ -25,24 +25,28 @@ export function NarrativeDisplay({ sceneTitle, narrative, speakerLines }: Narrat
         )}
 
         {speakerLines && speakerLines.map((line, index) => {
-          // If the speaker is someone likely on the phone (network, rival, etc), 
-          // or just generally to showcase the UI, we could determine it here.
-          // For simplicity, let's assume characters not in the room use PhoneCall, 
-          // but we'll just style them as dialogue cards for now unless specified.
           const isPhoneCall = ['Ted Turner', 'Eric Bischoff', 'Network Exec', 'USA Network'].some(n => line.character.includes(n))
           
           if (isPhoneCall) {
             return <PhoneCall key={index} speaker={line.character} line={line.line} />
           }
 
+          // Get initials for avatar
+          const initials = line.character.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+
           return (
-            <div key={index} className="bg-surface/50 border-l-4 border-accent p-4 my-2">
-              <span className="block text-xs uppercase font-bold text-secondary-text tracking-wider mb-1">
-                {line.character}
-              </span>
-              <span className="text-primary-text italic font-serif">
-                &quot;{line.line}&quot;
-              </span>
+            <div key={index} className="flex gap-4 items-start bg-surface/50 border-l-4 border-accent p-4 my-4 rounded-r-md">
+              <div className="w-12 h-12 rounded-full bg-background border-2 border-accent flex items-center justify-center shrink-0 shadow-lg">
+                <span className="font-bebas text-lg text-primary-text">{initials}</span>
+              </div>
+              <div className="flex-1">
+                <span className="block text-xs uppercase font-bold text-secondary-text tracking-wider mb-1">
+                  {line.character}
+                </span>
+                <span className="text-primary-text italic font-serif text-lg leading-relaxed">
+                  &quot;{line.line}&quot;
+                </span>
+              </div>
             </div>
           )
         })}

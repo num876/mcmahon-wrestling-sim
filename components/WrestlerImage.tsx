@@ -8,6 +8,9 @@ interface WrestlerImageProps {
   className?: string
 }
 
+// Simple in-memory cache for the session to prevent Wikipedia API spam
+const imageCache = new Map<string, string>()
+
 export function WrestlerImage({ name, className = '' }: WrestlerImageProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -16,6 +19,12 @@ export function WrestlerImage({ name, className = '' }: WrestlerImageProps) {
     let mounted = true
     
     async function fetchImage() {
+      if (imageCache.has(name)) {
+        setImageUrl(imageCache.get(name) as string)
+        setLoading(false)
+        return
+      }
+
       try {
         // Query Wikipedia search API for the wrestler's page image
         const query = encodeURIComponent(`${name} professional wrestler`)
@@ -31,8 +40,14 @@ export function WrestlerImage({ name, className = '' }: WrestlerImageProps) {
           const thumb = pages[firstPageId]?.thumbnail?.source
           
           if (thumb) {
+            imageCache.set(name, thumb)
             setImageUrl(thumb)
+          } else {
+            // Cache a blank string so we don't retry failed lookups
+            imageCache.set(name, '')
           }
+        } else {
+          imageCache.set(name, '')
         }
       } catch (err) {
         console.error('Failed to fetch Wikipedia image for', name, err)

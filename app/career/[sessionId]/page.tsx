@@ -3,17 +3,84 @@
 import { useState, useEffect, useRef, use } from 'react'
 import { CareerState } from '@/types/career'
 import { CharacterSheet } from '@/components/CharacterSheet'
+import { LifestyleShop } from '@/components/LifestyleShop'
+import { LockerRoomGraph } from '@/components/LockerRoomGraph'
 import { CareerDecisionPanel } from '@/components/CareerDecisionPanel'
+import { PromoMiniGame } from '@/components/PromoMiniGame'
 import { MatchMomentModal } from '@/components/MatchMomentModal'
+import { WrestlersCourtModal } from '@/components/WrestlersCourtModal'
 import { NarrativeDisplay } from '@/components/NarrativeDisplay'
 import { RotateCcw, Loader2 } from 'lucide-react'
 import toast, { Toaster } from 'react-hot-toast'
+
+import { CinematicVSScreen } from '@/components/CinematicVSScreen'
+import { playClick, playHover } from '@/lib/audio'
 
 export default function CareerPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = use(params)
   const [careerState, setCareerState] = useState<CareerState | null>(null)
   const [loading, setLoading] = useState(false)
-  const [pendingMatchMoment, setPendingMatchMoment] = useState<any>(null)
+  const [streamedNarrative, setStreamedNarrative] = useState('')
+  const [pendingMatchMoment, setPendingMatchMoment] = useState<Record<string, unknown> | null>(null)
+  const [leftTab, setLeftTab] = useState<'stats' | 'lifestyle' | 'locker-room'>('stats')
+  const [showPromoMinigame, setShowPromoMinigame] = useState(false)
+  const [showWrestlersCourt, setShowWrestlersCourt] = useState(false)
+  const [showCinematic, setShowCinematic] = useState(false)
+  const [cinematicData, setCinematicData] = useState<Record<string, unknown> | null>(null)
+
+  // Global Audio Listeners
+  useEffect(() => {
+    const handleMouseOver = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.tagName === 'BUTTON' || target.closest('button')) {
+        playHover()
+      }
+    }
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.tagName === 'BUTTON' || target.closest('button')) {
+        playClick()
+      }
+    }
+    document.addEventListener('mouseover', handleMouseOver)
+    document.addEventListener('click', handleClick)
+    return () => {
+      document.removeEventListener('mouseover', handleMouseOver)
+      document.removeEventListener('click', handleClick)
+    }
+  }, [])
+  
+  const handleWrestlersCourtResolve = (penaltyCash: number, penaltyHeat: number, newBackstageHeat: number) => {
+    setShowWrestlersCourt(false)
+    if (!careerState) return
+    setCareerState(prev => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        bankBalance: Math.max(0, prev.bankBalance - (penaltyCash / 1000)), // bankBalance is in thousands
+        backstageHeat: newBackstageHeat,
+        player: {
+          ...prev.player,
+          heat: Math.max(0, prev.player.heat - penaltyHeat)
+        }
+      }
+    })
+  }
+
+  const handlePromoComplete = (heatGained: number) => {
+    setShowPromoMinigame(false)
+    if (!careerState) return
+    setCareerState(prev => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        player: {
+          ...prev.player,
+          heat: Math.min(100, prev.player.heat + heatGained)
+        }
+      }
+    })
+  }
 
   // Load state from localStorage
   useEffect(() => {
@@ -21,6 +88,7 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
     const saved = localStorage.getItem(`wwe-career-state-${sessionId}`)
     if (saved) {
       try {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setCareerState(JSON.parse(saved))
       } catch (e) {
         console.error('Failed to parse career state', e)
@@ -50,12 +118,17 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
       const choice = careerState.choices.find(c => c.id === choiceId)
       const playerChoice = `I choose: ${choice?.label} (${choice?.risk})`
 
+      const newMessages = [...(careerState.messageHistory || [])]
+      newMessages.push({ role: 'user', content: playerChoice })
+      if (newMessages.length > 6) newMessages.splice(0, newMessages.length - 6)
+
       const response = await fetch('/api/career', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           state: careerState,
-          playerChoice: choice?.label || choiceId
+          playerChoice: choice?.label || choiceId,
+          messageHistory: newMessages
         })
       })
 
@@ -67,30 +140,49 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
       const decoder = new TextDecoder()
       let fullJson = ''
 
+      setStreamedNarrative('')
+
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
         fullJson += decoder.decode(value, { stream: true })
+
+        // Extract narrative on the fly
+        const narrativeMatch = fullJson.match(/"narrative"\s*:\s*"((?:[^"\\]|\\.)*)/)
+        if (narrativeMatch) {
+          const raw = narrativeMatch[1]
+          setStreamedNarrative(raw.replace(/\\n/g, '\n').replace(/\\"/g, '"'))
+        }
       }
 
       try {
-        const jsonMatch = fullJson.match(/\{[\s\S]*\}/)
-        const cleanJson = jsonMatch ? jsonMatch[0] : fullJson
-        const parsed = JSON.parse(cleanJson)
+        const parsed = JSON.parse(fullJson)
+        newMessages.push({ role: 'assistant', content: JSON.stringify(parsed) })
 
         // Check for mid-match moment
         if (parsed.matchMoment) {
-          setPendingMatchMoment(parsed)
+          if (careerState.week === 4 && careerState.assignedMatch) {
+            setCinematicData({
+              playerName: careerState.player.ringName,
+              playerAlignment: careerState.player.alignment,
+              opponentName: careerState.assignedMatch.opponent,
+              opponentAlignment: 'heel' // Since we don't track opponent alignment deeply, default to heel
+            })
+            setShowCinematic(true)
+          }
+
+          setPendingMatchMoment({ ...parsed, newMessages })
           setLoading(false)
           return
         }
 
+        parsed.newMessages = newMessages
         applyCareerUpdate(parsed)
       } catch (e) {
         console.error('Failed to parse career JSON:', e)
         toast.error('Failed to parse AI response')
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Career API error:', error)
       toast.error('Failed to contact the AI')
     }
@@ -101,16 +193,42 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
     if (!careerState || !pendingMatchMoment) return
     setLoading(true)
 
-    const momentOption = pendingMatchMoment.matchMoment.options.find((o: any) => o.id === optionId)
+    const momentOption = pendingMatchMoment.matchMoment.options.find((o: Record<string, unknown>) => o.id === optionId)
 
     try {
+      const stateForAPI = JSON.parse(JSON.stringify(careerState))
+      const updates = pendingMatchMoment.stateUpdates || {}
+      
+      // Merge partial state updates so AI has context of the first half of the match
+      if (updates.heat !== undefined) stateForAPI.player.heat = updates.heat
+      if (updates.loyalty !== undefined) stateForAPI.player.loyalty = updates.loyalty
+      if (updates.stamina !== undefined) stateForAPI.player.stamina = updates.stamina
+      if (updates.fanConnection !== undefined) stateForAPI.player.fanConnection = updates.fanConnection
+      if (updates.cardPosition) stateForAPI.player.cardPosition = updates.cardPosition
+      if (updates.alignment) stateForAPI.player.alignment = updates.alignment
+      
+      if (pendingMatchMoment.narrative) stateForAPI.narrative = pendingMatchMoment.narrative
+      if (pendingMatchMoment.sceneTitle) stateForAPI.sceneTitle = pendingMatchMoment.sceneTitle
+      if (updates.metaArcs) stateForAPI.metaArcs = updates.metaArcs
+      if (updates.currentFeud) stateForAPI.currentFeud = updates.currentFeud
+
+      const newMessages = [...(pendingMatchMoment.newMessages || [])]
+      newMessages.push({ role: 'user', content: `(Match moment choice) ${momentOption?.label || optionId}` })
+
+      // Calculate step by counting match moment choices since the start of this turn (last 'I choose:')
+      const lastTurnChoiceIdx = newMessages.map(m => m.content.startsWith('I choose:')).lastIndexOf(true)
+      const messagesThisTurn = lastTurnChoiceIdx >= 0 ? newMessages.slice(lastTurnChoiceIdx) : newMessages
+      const stepCount = messagesThisTurn.filter(m => m.content.includes('(Match moment choice)')).length
+
       const response = await fetch('/api/career', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          state: careerState,
+          state: stateForAPI,
           playerChoice: `(Continuing from mid-match moment)`,
-          matchMomentChoice: momentOption?.label || optionId
+          matchMomentChoice: momentOption?.label || optionId,
+          matchMomentStep: stepCount,
+          messageHistory: newMessages
         })
       })
 
@@ -121,18 +239,42 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
 
       const decoder = new TextDecoder()
       let fullJson = ''
+      setStreamedNarrative('')
 
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
         fullJson += decoder.decode(value, { stream: true })
+
+        const narrativeMatch = fullJson.match(/"narrative"\s*:\s*"((?:[^"\\]|\\.)*)/)
+        if (narrativeMatch) {
+          const raw = narrativeMatch[1]
+          setStreamedNarrative(raw.replace(/\\n/g, '\n').replace(/\\"/g, '"'))
+        }
       }
 
-      const jsonMatch = fullJson.match(/\{[\s\S]*\}/)
-      const cleanJson = jsonMatch ? jsonMatch[0] : fullJson
-      const parsed = JSON.parse(cleanJson)
-      applyCareerUpdate(parsed)
-    } catch (error: any) {
+      try {
+        const parsed = JSON.parse(fullJson)
+        newMessages.push({ role: 'assistant', content: JSON.stringify(parsed) })
+        
+        // Merge the previous state updates into this final one so we don't lose them!
+        const finalUpdates = parsed.stateUpdates || {}
+        parsed.stateUpdates = { ...updates, ...finalUpdates }
+        parsed.newMessages = newMessages
+        
+        // If there's ANOTHER match moment in the response, chain it!
+        if (parsed.matchMoment) {
+          setPendingMatchMoment({ ...parsed, newMessages })
+          setLoading(false)
+          return
+        }
+
+        applyCareerUpdate(parsed)
+      } catch (e) {
+        console.error('Failed to parse match moment JSON:', e)
+        toast.error('Failed to parse match moment response')
+      }
+    } catch (error: unknown) {
       console.error('Match moment API error:', error)
       toast.error('Failed to resolve match moment')
     }
@@ -141,10 +283,37 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
     setLoading(false)
   }
 
-  const applyCareerUpdate = (parsed: any) => {
+  const applyCareerUpdate = (parsed: Record<string, unknown>) => {
     if (!careerState) return
 
     const updates = parsed.stateUpdates || {}
+
+    // Toast notifications (side effects MUST be outside setCareerState)
+    if (updates.heat !== undefined && updates.heat !== careerState.player.heat) {
+      const diff = updates.heat - careerState.player.heat
+      if (diff > 0) toast.success(`Heat +${diff}`, { icon: '🔥' })
+      else toast.error(`Heat ${diff}`, { icon: '❄️' })
+    }
+    if (updates.loyalty !== undefined && updates.loyalty !== careerState.player.loyalty) {
+      const diff = updates.loyalty - careerState.player.loyalty
+      if (diff > 0) toast.success(`Loyalty +${diff}`, { icon: '💙' })
+      else toast.error(`Loyalty ${diff}`, { icon: '💔' })
+    }
+    if (updates.cardPosition && updates.cardPosition !== careerState.player.cardPosition) {
+      toast.success(`Card position: ${updates.cardPosition}`, { icon: '📊' })
+    }
+    if (updates.matchResult) {
+      const icon = updates.matchResult.result === 'win' ? '🏆' : updates.matchResult.result === 'loss' ? '😤' : '🤝'
+      toast(`${updates.matchResult.result.toUpperCase()} vs ${updates.matchResult.opponent} (${updates.matchResult.rating}★)`, { icon })
+    }
+    if (updates.milestonesUnlocked) {
+      updates.milestonesUnlocked.forEach((mId: string) => {
+        const milestone = careerState.milestones.find(m => m.id === mId)
+        if (milestone && !milestone.achieved) {
+          toast.success(`MILESTONE: ${milestone.label}`, { icon: '🏅', duration: 5000 })
+        }
+      })
+    }
 
     setCareerState(prev => {
       if (!prev) return prev
@@ -163,20 +332,14 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
       if (updates.currentTitle !== undefined) updatedPlayer.currentTitle = updates.currentTitle || undefined
       if (updates.faction !== undefined) updatedPlayer.faction = updates.faction || undefined
       if (updates.socialMediaFollowers !== undefined) updatedPlayer.socialMediaFollowers = updates.socialMediaFollowers
-
-      // Toast notifications
-      if (updates.heat !== undefined && updates.heat !== prev.player.heat) {
-        const diff = updates.heat - prev.player.heat
-        if (diff > 0) toast.success(`Heat +${diff}`, { icon: '🔥' })
-        else toast.error(`Heat ${diff}`, { icon: '❄️' })
+      
+      let newBackstageHeat = prev.backstageHeat
+      if (updates.backstageHeat !== undefined) {
+         newBackstageHeat = Math.max(0, Math.min(100, updates.backstageHeat))
       }
-      if (updates.loyalty !== undefined && updates.loyalty !== prev.player.loyalty) {
-        const diff = updates.loyalty - prev.player.loyalty
-        if (diff > 0) toast.success(`Loyalty +${diff}`, { icon: '💙' })
-        else toast.error(`Loyalty ${diff}`, { icon: '💔' })
-      }
-      if (updates.cardPosition && updates.cardPosition !== prev.player.cardPosition) {
-        toast.success(`Card position: ${updates.cardPosition}`, { icon: '📊' })
+      
+      if (newBackstageHeat > 80) {
+         setShowWrestlersCourt(true)
       }
 
       // Match history
@@ -188,8 +351,6 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
           result: updates.matchResult.result,
           rating: updates.matchResult.rating
         })
-        const icon = updates.matchResult.result === 'win' ? '🏆' : updates.matchResult.result === 'loss' ? '😤' : '🤝'
-        toast(`${updates.matchResult.result.toUpperCase()} vs ${updates.matchResult.opponent} (${updates.matchResult.rating}★)`, { icon })
       }
 
       // Milestones
@@ -199,7 +360,6 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
           const idx = milestones.findIndex(m => m.id === mId)
           if (idx !== -1 && !milestones[idx].achieved) {
             milestones[idx] = { ...milestones[idx], achieved: true, turnAchieved: prev.turn + 1 }
-            toast.success(`MILESTONE: ${milestones[idx].label}`, { icon: '🏅', duration: 5000 })
           }
         })
       }
@@ -217,9 +377,12 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
         gameOver = true
         gameOverReason = 'injury'
         forcedNarrative = "CAREER-ENDING INJURY. The doctors deliver the news. Your body simply cannot take any more. The dream is over."
+      } else if (parsed.gameOver || updates.gameOver) {
+        gameOver = true
+        gameOverReason = 'walked-out'
       }
 
-      const newContractWeeks = Math.max(0, prev.contractWeeksRemaining - 1)
+      const newContractWeeks = prev.turn > 0 ? Math.max(0, prev.contractWeeksRemaining - 1) : prev.contractWeeksRemaining
 
       return {
         ...prev,
@@ -231,10 +394,21 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
         choices: parsed.choices || prev.choices,
         currentFeud: updates.currentFeud !== undefined ? updates.currentFeud : prev.currentFeud,
         assignedMatch: updates.assignedMatch !== undefined ? updates.assignedMatch : prev.assignedMatch,
-        metaArcs: updates.metaArcs || prev.metaArcs,
+        metaArcs: updates.metaArcs ? [...new Set([...prev.metaArcs || [], ...updates.metaArcs])] : prev.metaArcs,
+        arcStep: updates.arcStep !== undefined ? updates.arcStep : prev.arcStep,
+        currentArc: updates.currentArc !== undefined ? updates.currentArc : prev.currentArc,
+        crossroadsPending: updates.crossroadsPending !== undefined ? updates.crossroadsPending : prev.crossroadsPending,
+        rivalryPath: updates.rivalryPath !== undefined ? updates.rivalryPath : prev.rivalryPath,
+        messageHistory: parsed.newMessages || prev.messageHistory,
         milestones,
         pastMatches,
         contractWeeksRemaining: newContractWeeks,
+        weeklySalary: updates.weeklySalary !== undefined ? updates.weeklySalary : prev.weeklySalary,
+        bankBalance: (prev.bankBalance || 0) + ((updates.weeklySalary !== undefined ? updates.weeklySalary : prev.weeklySalary) * 1000),
+        trainingPoints: (prev.trainingPoints || 0) + 1,
+        relationships: updates.relationships !== undefined ? updates.relationships : (prev.relationships || []),
+        lifestylePerks: prev.lifestylePerks || [],
+        backstageHeat: newBackstageHeat,
         gameOver,
         gameOverReason
       }
@@ -250,13 +424,24 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
   }
 
   return (
-    <main className="h-screen bg-background flex flex-col overflow-hidden">
+    <main className="h-screen bg-background text-primary-text flex flex-col mesh-bg overflow-hidden relative">
       <Toaster position="top-right" toastOptions={{ 
         style: { background: '#1a1815', color: '#e8e0d0', border: '1px solid #3a3530' } 
       }} />
 
+      {/* Cinematic VS Screen */}
+      {showCinematic && cinematicData && (
+        <CinematicVSScreen
+          playerName={cinematicData.playerName}
+          playerAlignment={cinematicData.playerAlignment}
+          opponentName={cinematicData.opponentName}
+          opponentAlignment={cinematicData.opponentAlignment}
+          onComplete={() => setShowCinematic(false)}
+        />
+      )}
+
       {/* Match Moment Modal */}
-      {pendingMatchMoment?.matchMoment && (
+      {!showCinematic && pendingMatchMoment?.matchMoment && (
         <MatchMomentModal
           moment={pendingMatchMoment.matchMoment}
           onChoice={handleMatchMomentChoice}
@@ -268,7 +453,7 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
         <div className="flex items-center gap-4">
           <h1 className="font-bebas text-3xl text-primary-text tracking-wider">CAREER MODE</h1>
           <span className="text-[10px] uppercase tracking-widest text-secondary-text border border-border px-2 py-1 rounded">
-            TKO Era • 2026
+            Wk {careerState.week} {careerState.currentMonth} • {careerState.player.brand.toUpperCase()} • PPV: {careerState.upcomingPPV}
           </span>
         </div>
         <div className="flex items-center gap-3">
@@ -294,7 +479,7 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
 
       {/* Game Over Overlay */}
       {careerState.gameOver && (
-        <div className="absolute inset-0 bg-black/90 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center">
           <div className="text-center max-w-lg">
             <h2 className="font-bebas text-6xl text-accent mb-4">CAREER OVER</h2>
             <p className="text-secondary-text text-sm mb-4 uppercase tracking-wider">
@@ -324,16 +509,73 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
 
       {/* Main Layout */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left: Character Sheet */}
-        <div className="w-72 min-w-[280px] flex-shrink-0">
-          <CharacterSheet
-            player={careerState.player}
-            milestones={careerState.milestones}
-            contractWeeksRemaining={careerState.contractWeeksRemaining}
-            weeklySalary={careerState.weeklySalary}
-            turn={careerState.turn}
-            date={careerState.date}
-          />
+        {/* Left: Sidebar */}
+        <div className="w-72 min-w-[280px] flex-shrink-0 flex flex-col bg-surface border-r border-border">
+          {/* Tab Navigation */}
+          <div className="flex border-b border-border text-xs font-bebas tracking-widest uppercase">
+            <button 
+              onClick={() => setLeftTab('stats')}
+              className={`flex-1 py-3 transition-colors ${leftTab === 'stats' ? 'bg-accent/20 text-accent border-b-2 border-accent' : 'text-secondary-text hover:text-primary-text'}`}
+            >
+              Stats
+            </button>
+            <button 
+              onClick={() => setLeftTab('lifestyle')}
+              className={`flex-1 py-3 transition-colors ${leftTab === 'lifestyle' ? 'bg-accent/20 text-accent border-b-2 border-accent' : 'text-secondary-text hover:text-primary-text'}`}
+            >
+              Lifestyle
+            </button>
+            <button 
+              onClick={() => setLeftTab('locker-room')}
+              className={`flex-1 py-3 transition-colors ${leftTab === 'locker-room' ? 'bg-accent/20 text-accent border-b-2 border-accent' : 'text-secondary-text hover:text-primary-text'}`}
+            >
+              Locker Room
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+            {leftTab === 'stats' && (
+              <CharacterSheet
+                player={careerState.player}
+                milestones={careerState.milestones}
+                contractWeeksRemaining={careerState.contractWeeksRemaining}
+                weeklySalary={careerState.weeklySalary}
+                bankBalance={careerState.bankBalance}
+                turn={careerState.turn}
+                date={careerState.date}
+                backstageHeat={careerState.backstageHeat}
+                currentArc={careerState.currentArc}
+                crossroadsPending={careerState.crossroadsPending}
+                onPromoTrigger={() => setShowPromoMinigame(true)}
+              />
+            )}
+            {leftTab === 'lifestyle' && (
+              <LifestyleShop 
+                trainingPoints={careerState.trainingPoints || 0} 
+                perks={careerState.lifestylePerks || []} 
+                onPurchase={(perkId, cost, statType, statBoost) => {
+                  setCareerState(prev => {
+                    if (!prev) return prev
+                    const newPlayer = { ...prev.player }
+                    // Apply stat boost dynamically based on type string
+                    if (statType in newPlayer) {
+                       (newPlayer as Record<string, number | string>)[statType] = Math.min(100, ((newPlayer as Record<string, number>)[statType] || 0) + statBoost)
+                       toast.success(`+${statBoost} ${statType.toUpperCase()}`, { icon: '💪' })
+                    }
+                    return { 
+                      ...prev, 
+                      trainingPoints: prev.trainingPoints - cost,
+                      lifestylePerks: [...(prev.lifestylePerks || []), perkId],
+                      player: newPlayer
+                    }
+                  })
+                }}
+              />
+            )}
+            {leftTab === 'locker-room' && (
+              <LockerRoomGraph relationships={careerState.relationships} />
+            )}
+          </div>
         </div>
 
         {/* Center: Narrative + Choices */}
@@ -350,9 +592,9 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
 
           {/* Narrative */}
           <div className="flex-1 overflow-y-auto scrollbar-thin">
-            <NarrativeDisplay
-              narrative={careerState.narrative}
-              speakerLines={careerState.speakerLines}
+            <NarrativeDisplay 
+              narrative={loading && streamedNarrative ? streamedNarrative : careerState.narrative} 
+              speakerLines={loading ? undefined : careerState.speakerLines}
               sceneTitle={careerState.sceneTitle || 'Locker Room'}
             />
           </div>
@@ -373,8 +615,37 @@ export default function CareerPage({ params }: { params: Promise<{ sessionId: st
               disabled={loading}
             />
           )}
+
+          {/* First Turn Start Button */}
+          {!loading && !careerState.gameOver && careerState.choices.length === 0 && careerState.turn === 0 && (
+            <div className="bg-surface border-t border-border p-6 mt-auto text-center">
+              <button
+                onClick={() => handleDecision('begin')}
+                className="px-8 py-4 bg-accent hover:bg-accent/90 text-white font-bebas text-2xl rounded transition-colors shadow-[0_0_20px_rgba(201,39,45,0.3)]"
+              >
+                BEGIN FIRST WEEK
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {showPromoMinigame && careerState && (
+        <PromoMiniGame
+          playerCharisma={careerState.player.charisma}
+          onComplete={handlePromoComplete}
+          onClose={() => setShowPromoMinigame(false)}
+        />
+      )}
+
+      {showWrestlersCourt && careerState && (
+        <WrestlersCourtModal
+          eraId={careerState.eraId}
+          playerName={careerState.player.ringName}
+          backstageHeat={careerState.backstageHeat}
+          onResolve={handleWrestlersCourtResolve}
+        />
+      )}
     </main>
   )
 }

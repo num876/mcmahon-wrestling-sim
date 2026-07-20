@@ -1,3 +1,5 @@
+import { Era } from './game'
+
 export type CareerOrigin =
   | 'performance-center'
   | 'indie-veteran'
@@ -23,9 +25,11 @@ export type WrestlingStyle =
 
 export type CareerAlignment = 'face' | 'heel'
 
-export type CardPosition = 'dark-match' | 'pre-show' | 'opener' | 'midcard' | 'upper-midcard' | 'main-event'
+export type CardPosition = 'dark-match' | 'pre-show' | 'opener' | 'lower-midcard' | 'midcard' | 'upper-midcard' | 'main-event'
 
 export type CareerChoiceCategory = 'politic' | 'loyalty' | 'creative' | 'rivalry' | 'personal'
+
+export type CareerBrand = 'indie' | 'nxt' | 'raw' | 'smackdown'
 
 export interface PlayerWrestler {
   ringName: string
@@ -34,6 +38,7 @@ export interface PlayerWrestler {
   backgroundTrait: BackgroundTrait
   wrestlingStyles: WrestlingStyle[] // pick 2
   alignment: CareerAlignment
+  brand: CareerBrand
   heat: number // 0-100 crowd reaction
   workrate: number // 0-100 in-ring
   charisma: number // 0-100 promo/presence
@@ -44,8 +49,13 @@ export interface PlayerWrestler {
   currentTitle?: string
   cardPosition: CardPosition
   faction?: string
+  allies: string[]
+  enemies: string[]
   socialMediaFollowers: number // in thousands
   injuries: string[]
+  championshipsWon: number
+  fiveStarMatches: number
+  wrestleManiaMainEvents: number
 }
 
 export interface CareerMilestone {
@@ -78,8 +88,14 @@ export interface MatchMoment {
 
 export interface CareerState {
   sessionId: string
+  eraId: Era
   mode: 'career'
   turn: number
+  currentMonth: string
+  week: number // 1-4
+  upcomingPPV: string
+  backstageLocation?: 'locker-room' | 'gm-office' | 'parking-lot' | 'catering'
+  backstageHeat: number
   date: string
   player: PlayerWrestler
   currentFeud?: {
@@ -93,15 +109,24 @@ export interface CareerState {
     matchType: string
     isTitle: boolean
   }
-  matchMoment?: MatchMoment // mid-match pivotal choice (null if no key moment)
+  matchMoment?: MatchMoment | null // mid-match pivotal choice (null if no key moment)
   narrative?: string
   speakerLines?: { character: string; line: string }[]
   sceneTitle?: string
   choices: CareerChoice[]
   milestones: CareerMilestone[]
   metaArcs?: string[]
+  arcStep?: number
+  currentArc?: { id: string; name: string; week: number }
+  crossroadsPending?: boolean
+  rivalryPath?: 'fight' | 'join' | null
+  messageHistory?: { role: 'user' | 'model' | 'assistant'; content: string }[]
   contractWeeksRemaining: number
   weeklySalary: number // in $k
+  bankBalance: number // stored in $k
+  trainingPoints: number
+  lifestylePerks: string[]
+  relationships: { name: string; affinity: number }[]
   pastMatches?: {
     turn: number
     opponent: string

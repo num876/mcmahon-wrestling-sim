@@ -2,14 +2,24 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { motion, AnimatePresence } from 'framer-motion'
 import { 
   CareerOrigin, BackgroundTrait, WrestlingStyle, CareerAlignment 
 } from '@/types/career'
+import { Era } from '@/types/game'
 import { createInitialCareerState } from '@/lib/career-state'
 import { 
   User, Dumbbell, Mic, Shield, Sparkles, Star, 
-  ChevronRight, Swords, Flame, Zap, Crown 
+  ChevronRight, Swords, Flame, Zap, Crown, Clock 
 } from 'lucide-react'
+
+const ERAS: { id: Era; label: string; description: string; }[] = [
+  { id: 'rock-n-wrestling', label: '1984: The Golden Era', description: 'Hulkamania is running wild. The cartoon era of wrestling.' },
+  { id: 'new-generation', label: '1995: The New Generation', description: 'The steroid trial is over. Smaller, athletic workers are taking over.' },
+  { id: 'attitude-era', label: '1997: The Attitude Era', description: 'The Monday Night War. Blood, violence, and TV-14 chaos.' },
+  { id: 'ruthless-aggression', label: '2002: Ruthless Aggression', description: 'The brand split. Unforgiving match types and incredible in-ring action.' },
+  { id: 'tko-era', label: '2026: The Corporate Era', description: 'The modern era. Stadiums, social media, and corporate sponsorships.' }
+]
 
 const ORIGINS: { id: CareerOrigin; label: string; description: string; icon: React.ReactNode }[] = [
   { id: 'performance-center', label: 'Performance Center Graduate', description: 'Trained by WWE from scratch. Management trusts you, but you have no indie cred.', icon: <Shield size={24} /> },
@@ -40,6 +50,7 @@ const STYLES: { id: WrestlingStyle; label: string; icon: React.ReactNode }[] = [
 export default function CharacterCreate() {
   const router = useRouter()
   const [step, setStep] = useState(0)
+  const [era, setEra] = useState<Era | null>(null)
   const [ringName, setRingName] = useState('')
   const [realName, setRealName] = useState('')
   const [origin, setOrigin] = useState<CareerOrigin | null>(null)
@@ -57,20 +68,22 @@ export default function CharacterCreate() {
 
   const canProceed = () => {
     switch (step) {
-      case 0: return ringName.trim().length > 0 && realName.trim().length > 0
-      case 1: return origin !== null
-      case 2: return background !== null
-      case 3: return styles.length === 2
-      case 4: return true
+      case 0: return era !== null
+      case 1: return ringName.trim().length > 0 && realName.trim().length > 0
+      case 2: return origin !== null
+      case 3: return background !== null
+      case 4: return styles.length === 2
+      case 5: return true
       default: return false
     }
   }
 
   const handleStart = () => {
-    if (!origin || !background) return
+    if (!origin || !background || !era) return
     
     const sessionId = `career-${Date.now()}`
     const state = createInitialCareerState({
+      eraId: era,
       ringName: ringName.trim(),
       realName: realName.trim(),
       origin,
@@ -84,7 +97,7 @@ export default function CharacterCreate() {
     router.push(`/career/${sessionId}`)
   }
 
-  const stepTitles = ['Identity', 'Origin', 'Background', 'Style', 'Alignment']
+  const stepTitles = ['The Era', 'Identity', 'Origin', 'Background', 'Style', 'Alignment']
 
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center p-8 relative overflow-hidden">
@@ -107,19 +120,52 @@ export default function CharacterCreate() {
           ))}
         </div>
 
-        <h1 className="font-bebas text-5xl text-center text-primary-text tracking-wider mb-2">
+        <h1 className="font-bebas text-5xl text-center text-primary-text tracking-wider mb-2 text-glow">
           {stepTitles[step]}
         </h1>
         <p className="text-center text-secondary-text text-sm mb-8">
-          {step === 0 && 'Who are you?'}
-          {step === 1 && 'Where did you come from?'}
-          {step === 2 && 'What makes you special?'}
-          {step === 3 && 'Pick two wrestling styles.'}
-          {step === 4 && 'Are you here to be loved or feared?'}
+          {step === 0 && 'When does your journey begin?'}
+          {step === 1 && 'Who are you?'}
+          {step === 2 && 'Where did you come from?'}
+          {step === 3 && 'What makes you special?'}
+          {step === 4 && 'Pick two wrestling styles.'}
+          {step === 5 && 'Are you here to be loved or feared?'}
         </p>
 
-        {/* Step 0: Name */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+
+        {/* Step 0: Era */}
         {step === 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {ERAS.map(e => (
+              <button
+                key={e.id}
+                onClick={() => setEra(e.id)}
+                className={`p-4 rounded border text-left transition-all duration-300 ${
+                  era === e.id 
+                    ? 'border-gold bg-gold/10 shadow-[0_0_20px_rgba(212,160,23,0.2)]' 
+                    : 'border-border hover:border-gold/50 bg-surface'
+                }`}
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <span className={era === e.id ? 'text-gold' : 'text-secondary-text'}><Clock size={20} /></span>
+                  <span className="font-bold text-sm text-primary-text">{e.label}</span>
+                </div>
+                <p className="text-[11px] text-secondary-text leading-relaxed">{e.description}</p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Step 1: Name */}
+        {step === 1 && (
           <div className="space-y-6">
             <div>
               <label className="text-[10px] uppercase tracking-widest text-secondary-text mb-2 block">Ring Name</label>
@@ -144,8 +190,8 @@ export default function CharacterCreate() {
           </div>
         )}
 
-        {/* Step 1: Origin */}
-        {step === 1 && (
+        {/* Step 2: Origin */}
+        {step === 2 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {ORIGINS.map(o => (
               <button
@@ -167,8 +213,8 @@ export default function CharacterCreate() {
           </div>
         )}
 
-        {/* Step 2: Background */}
-        {step === 2 && (
+        {/* Step 3: Background */}
+        {step === 3 && (
           <div className="space-y-3">
             {BACKGROUNDS.map(b => (
               <button
@@ -190,8 +236,8 @@ export default function CharacterCreate() {
           </div>
         )}
 
-        {/* Step 3: Styles */}
-        {step === 3 && (
+        {/* Step 4: Style */}
+        {step === 4 && (
           <div>
             <p className="text-xs text-gold text-center mb-4">{styles.length}/2 selected</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -199,6 +245,7 @@ export default function CharacterCreate() {
                 <button
                   key={s.id}
                   onClick={() => toggleStyle(s.id)}
+                  disabled={styles.length >= 2 && !styles.includes(s.id)}
                   className={`p-4 rounded border text-center transition-all duration-300 ${
                     styles.includes(s.id)
                       ? 'border-gold bg-gold/10 shadow-[0_0_20px_rgba(212,160,23,0.2)]' 
@@ -217,8 +264,8 @@ export default function CharacterCreate() {
           </div>
         )}
 
-        {/* Step 4: Alignment */}
-        {step === 4 && (
+        {/* Step 5: Alignment */}
+        {step === 5 && (
           <div className="grid grid-cols-2 gap-6">
             <button
               onClick={() => setAlignment('face')}
@@ -246,6 +293,8 @@ export default function CharacterCreate() {
             </button>
           </div>
         )}
+        </motion.div>
+        </AnimatePresence>
 
         {/* Navigation */}
         <div className="flex justify-between mt-8">
@@ -258,7 +307,7 @@ export default function CharacterCreate() {
             </button>
           ) : <div />}
 
-          {step < 4 ? (
+          {step < 5 ? (
             <button
               onClick={() => canProceed() && setStep(step + 1)}
               disabled={!canProceed()}

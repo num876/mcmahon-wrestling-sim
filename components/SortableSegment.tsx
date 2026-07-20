@@ -81,6 +81,7 @@ export function SortableSegment({
             <option value="Promo">Promo</option>
             <option value="Match">Match</option>
             <option value="Backstage">Backstage</option>
+            <option value="Cinematic">Cinematic (High Cost, High Reward)</option>
           </select>
           <select 
             className="bg-background border border-border text-sm p-1 rounded font-sans max-w-[120px] truncate"

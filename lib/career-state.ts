@@ -70,24 +70,30 @@ const STARTING_POSITION: Record<CareerOrigin, CardPosition> = {
 
 function getDefaultMilestones(): CareerMilestone[] {
   return [
-    { id: 'first-win', label: 'Win your first match', achieved: false },
-    { id: 'first-promo', label: 'Cut your first live promo', achieved: false },
-    { id: 'tv-debut', label: 'Debut on weekly TV', achieved: false },
-    { id: 'first-feud', label: 'Enter your first feud', achieved: false },
-    { id: 'ppv-match', label: 'Compete at a Premium Live Event', achieved: false },
-    { id: 'midcard-title', label: 'Win a midcard championship', achieved: false },
-    { id: 'main-event-show', label: 'Main event a weekly show', achieved: false },
-    { id: 'faction-join', label: 'Join or form a faction', achieved: false },
-    { id: 'turn-alignment', label: 'Turn face or heel', achieved: false },
-    { id: 'royal-rumble', label: 'Enter the Royal Rumble', achieved: false },
-    { id: 'rumble-winner', label: 'Win the Royal Rumble', achieved: false },
-    { id: 'world-title-match', label: 'Challenge for a World Title', achieved: false },
-    { id: 'world-champion', label: 'Become World Champion', achieved: false },
-    { id: 'wrestlemania-match', label: 'Compete at WrestleMania', achieved: false },
-    { id: 'wrestlemania-main', label: 'Main event WrestleMania', achieved: false },
-    { id: 'five-star-match', label: 'Have a 5-star match', achieved: false },
-    { id: 'social-1m', label: 'Reach 1 M social media followers', achieved: false },
-    { id: 'hof-worthy', label: 'Cement a Hall of Fame legacy', achieved: false },
+    { id: 'first-match', label: 'First match in WWE', achieved: false },
+    { id: 'first-win', label: 'First singles victory', achieved: false },
+    { id: 'first-tv-match', label: 'First match on RAW or SmackDown', achieved: false },
+    { id: 'first-promo', label: 'First live mic segment', achieved: false },
+    { id: 'first-ppv', label: 'First PPV appearance', achieved: false },
+    { id: 'first-title-shot', label: 'First championship match', achieved: false },
+    { id: 'first-title-win', label: 'Won a championship for the first time', achieved: false },
+    { id: 'first-main-event', label: 'Main evented a show', achieved: false },
+    { id: 'wrestlemania-match', label: 'Competed at WrestleMania', achieved: false },
+    { id: 'wrestlemania-main-event', label: 'Main evented WrestleMania', achieved: false },
+    { id: 'five-star-match', label: 'Had a 5.0 rated match', achieved: false },
+    { id: 'faction-joined', label: 'Joined a faction', achieved: false },
+    { id: 'faction-betrayal', label: 'Betrayed or was betrayed by a faction', achieved: false },
+    { id: 'viral-moment', label: 'Social media moment went mega-viral', achieved: false },
+    { id: 'locker-room-leader', label: 'Recognized as a locker room leader', achieved: false },
+    { id: 'feud-of-the-year', label: 'Had a feud rated nuclear that blew off at a major PPV', achieved: false },
+    { id: 'royal-rumble-winner', label: 'Won the Royal Rumble match', achieved: false },
+    { id: 'face-turn', label: 'Alignment changed to Face', achieved: false },
+    { id: 'heel-turn', label: 'Alignment changed to Heel', achieved: false },
+    { id: 'contract-renewed', label: 'Successfully negotiated a new contract', achieved: false },
+    { id: 'comeback', label: 'Returned from a major injury', achieved: false },
+    { id: 'stood-alone-vs-judgment-day', label: 'Survived Judgment Day rivalry on your own', achieved: false },
+    { id: 'sold-out', label: 'Joined Judgment Day after being targeted', achieved: false },
+    { id: 'judgment-day-insider', label: 'Survived the internal power struggle inside Judgment Day', achieved: false },
   ]
 }
 
@@ -143,6 +149,7 @@ function clamp(value: number, min = 0, max = 100): number {
 // ---------------------------------------------------------------------------
 
 export interface CareerCreationInput {
+  eraId: import('@/types/game').Era
   ringName: string
   realName: string
   origin: CareerOrigin
@@ -158,6 +165,8 @@ export function createInitialCareerState(input: CareerCreationInput): CareerStat
   const applyMods = (base: number, ...deltas: (number | undefined)[]): number =>
     clamp(deltas.reduce<number>((acc, d) => acc + (d ?? 0), base))
 
+  const isIndie = input.origin === 'indie-veteran'
+
   const player: PlayerWrestler = {
     ringName: input.ringName,
     realName: input.realName,
@@ -165,6 +174,9 @@ export function createInitialCareerState(input: CareerCreationInput): CareerStat
     backgroundTrait: input.backgroundTrait,
     wrestlingStyles: input.wrestlingStyles,
     alignment: input.alignment,
+    brand: isIndie ? 'indie' : 'nxt',
+    allies: [],
+    enemies: [],
     heat: applyMods(BASE_STATS.heat, originMods.heat, bgMods.heat),
     workrate: applyMods(BASE_STATS.workrate, originMods.workrate, bgMods.workrate),
     charisma: applyMods(BASE_STATS.charisma, originMods.charisma, bgMods.charisma),
@@ -183,21 +195,38 @@ export function createInitialCareerState(input: CareerCreationInput): CareerStat
     cardPosition: STARTING_POSITION[input.origin],
     socialMediaFollowers: 5, // 5k starting
     injuries: [],
+    championshipsWon: 0,
+    fiveStarMatches: 0,
+    wrestleManiaMainEvents: 0,
   }
 
-  const now = new Date()
-  const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   return {
     sessionId: `career-${Date.now()}`,
+    eraId: input.eraId,
     mode: 'career',
     turn: 0,
-    date: 'July 2026',
+    currentMonth: 'January',
+    week: 1,
+    upcomingPPV: isIndie ? 'Indie SuperShow' : 'NXT Vengeance Day',
+    date: 'January 1997', // The prompt will dynamically handle the exact date based on eraId
     player,
+    backstageHeat: 0,
+    narrative: isIndie 
+      ? `You're wrestling for 50 bucks and a hotdog in a freezing gymnasium. The indie circuit is unforgiving, but you know you're better than this. It's time to make enough noise to get a WWE contract. Where do you start?`
+      : `You've just arrived at the WWE Performance Center. Shawn Michaels shakes your hand in the corridor. "The hard work starts today," he says. The NXT locker room is full of hungry talent. What's your first move?`,
     choices: [],
     milestones: getDefaultMilestones(),
     contractWeeksRemaining: 52,
-    weeklySalary: 0.3,
+    weeklySalary: isIndie ? 0.2 : 1, // Start at $200 for indies, $1k for NXT
+    bankBalance: 0,
+    trainingPoints: 0,
+    lifestylePerks: [],
+    relationships: [],
+    metaArcs: [],
+    arcStep: 0,
+    rivalryPath: null,
+    messageHistory: [],
     pastMatches: [],
     gameOver: false,
     rosterContext: getTKORosterContext(),

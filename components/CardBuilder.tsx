@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Talent, BookedSegment, SegmentType, SegmentStyle, Feud } from '@/types/game'
+import { Talent, BookedSegment, SegmentType, SegmentStyle, Feud, SEGMENT_COSTS } from '@/types/game'
 import { SortableSegment } from '@/components/SortableSegment'
 
 interface CardBuilderProps {
@@ -12,9 +12,10 @@ interface CardBuilderProps {
   onCardUpdate: (card: BookedSegment[]) => void
 }
 
-const MATCH_STYLES: SegmentStyle[] = ['1v1', 'Tag Team', 'Triple Threat', 'Steel Cage', 'Hell in a Cell', 'TLC', 'Submission', 'Hardcore']
-const PROMO_STYLES: SegmentStyle[] = ['In-Ring Promo', 'Backstage Interview', 'Contract Signing', 'Video Package', 'Face Turn Promo', 'Heel Turn Promo', 'Tag Team Formation', 'Faction Formation', 'Tag Team Breakup', 'Shocking Betrayal', 'Open Challenge', 'Pipebomb Promo', 'Shoot Interview', 'Funeral / Eulogy', 'Wedding Ceremony', 'Championship Coronation', 'Retirement Speech', 'Apology Segment', 'Musical Performance', 'Highlight Reel / Talk Show', 'Lie Detector Test']
-const BACKSTAGE_STYLES: SegmentStyle[] = ['Backstage Brawl', 'Executive Meeting', 'Parking Lot Assault', 'Locker Room Confrontation', 'Medical Facility Attack', 'GM Office Demands', 'Drive-By Assault', 'Hostage Situation', 'Superstar Arrested', 'Limo Explosion', 'Training Montage', 'Contract Dispute', 'Brawl in the Crowd', 'Bar Room Brawl']
+const MATCH_STYLES: SegmentStyle[] = ['1v1', 'Tag Team', 'Triple Threat', 'Steel Cage', 'Hell in a Cell', 'TLC', 'Submission', 'Hardcore', 'Distraction Finish', 'Post-Match Beatdown']
+const PROMO_STYLES: SegmentStyle[] = ['In-Ring Promo', 'Backstage Interview', 'Contract Signing', 'Video Package', 'Face Turn Promo', 'Heel Turn Promo', 'Tag Team Formation', 'Faction Formation', 'Tag Team Breakup', 'Shocking Betrayal', 'Open Challenge', 'Pipebomb Promo', 'Shoot Interview', 'Funeral / Eulogy', 'Wedding Ceremony', 'Championship Coronation', 'Retirement Speech', 'Apology Segment', 'Musical Performance', 'Highlight Reel / Talk Show', 'Lie Detector Test', 'In-Ring Debate', 'Town Hall', 'Call-out Promo', 'Disrespect Rival Property', 'Staredown']
+const BACKSTAGE_STYLES: SegmentStyle[] = ['Backstage Brawl', 'Executive Meeting', 'Parking Lot Assault', 'Locker Room Confrontation', 'GM Office Demands', 'Contract Dispute', 'Brawl in the Crowd', 'Bar Room Brawl', 'Pull-apart Brawl', 'Sneak Attack', 'Ambush During Entrance', 'Locker Room Sabotage', 'Security Escort', 'Confronting the Board']
+const CINEMATIC_STYLES: SegmentStyle[] = ['Limo Explosion', 'House Invasion Angle', 'Medical Facility Attack', 'Drive-By Assault', 'Hostage Situation', 'Superstar Arrested', 'Training Montage', 'Kidnapping Angle']
 
 export function CardBuilder({ roster, feuds = [], onCardUpdate }: CardBuilderProps) {
   const [segments, setSegments] = useState<BookedSegment[]>([
@@ -139,6 +140,7 @@ export function CardBuilder({ roster, feuds = [], onCardUpdate }: CardBuilderPro
           if (value === 'Match') newSeg.style = '1v1'
           if (value === 'Promo') newSeg.style = 'In-Ring Promo'
           if (value === 'Backstage') newSeg.style = 'Backstage Brawl'
+          if (value === 'Cinematic') newSeg.style = 'Limo Explosion'
         }
         return newSeg
       }
@@ -169,17 +171,36 @@ export function CardBuilder({ roster, feuds = [], onCardUpdate }: CardBuilderPro
   }
 
   const getStylesForType = (type: SegmentType) => {
+    let styles = []
     switch (type) {
-      case 'Match': return MATCH_STYLES
-      case 'Promo': return PROMO_STYLES
-      case 'Backstage': return BACKSTAGE_STYLES
+      case 'Match': styles = [...MATCH_STYLES]; break;
+      case 'Promo': styles = [...PROMO_STYLES]; break;
+      case 'Backstage': styles = [...BACKSTAGE_STYLES]; break;
+      case 'Cinematic': styles = [...CINEMATIC_STYLES]; break;
     }
+
+    if (type === 'Backstage' || type === 'Cinematic') {
+      const hasNuclearFeud = feuds.some(f => f.heat === 'nuclear')
+      if (hasNuclearFeud) {
+        styles.push('House Invasion Angle')
+      }
+    }
+    return styles
   }
+
+  const totalProductionCost = segments.reduce((sum, seg) => sum + (SEGMENT_COSTS[seg.style] || 0), 0)
 
   return (
     <div className="bg-surface border border-border p-4 rounded-md h-full flex flex-col">
       <div className="flex justify-between items-center mb-4 border-b border-border/50 pb-2">
-        <h2 className="text-xl font-bebas text-gold">BOOKING SHEET</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="text-xl font-bebas text-gold">BOOKING SHEET</h2>
+          {totalProductionCost > 0 && (
+            <span className="text-xs font-mono text-red-400 bg-red-900/20 px-2 py-1 rounded border border-red-900/50">
+              Est. Prod Cost: ${totalProductionCost.toFixed(2)}M
+            </span>
+          )}
+        </div>
         <button 
           onClick={handleAutoBookCard}
           className="text-xs bg-gold/10 text-gold border border-gold/30 hover:bg-gold hover:text-black px-2 py-1 rounded transition-colors flex items-center gap-1 font-bold tracking-widest"

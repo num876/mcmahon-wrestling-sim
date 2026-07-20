@@ -1,5 +1,6 @@
 import OpenAI from 'openai'
-import { SYSTEM_PROMPT, buildUserMessage } from '@/lib/openai'
+import { zodResponseFormat } from 'openai/helpers/zod'
+import { SYSTEM_PROMPT, buildUserMessage, OfficeResponseSchema } from '@/lib/openai'
 import { GameState, BookedSegment } from '@/types/game'
 
 const openai = new OpenAI({
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
         ...history,
         { role: 'user', content: buildUserMessage(state, playerChoice, bookedCard) }
       ],
-      response_format: { type: 'json_object' },
+      response_format: zodResponseFormat(OfficeResponseSchema, 'office_response'),
       stream: true,
     })
 

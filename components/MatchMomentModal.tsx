@@ -2,6 +2,7 @@
 
 import { MatchMoment } from '@/types/career'
 import { Zap, AlertTriangle } from 'lucide-react'
+import { motion } from 'framer-motion'
 
 interface MatchMomentModalProps {
   moment: MatchMoment
@@ -16,8 +17,20 @@ export function MatchMomentModal({ moment, onChoice }: MatchMomentModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-surface border border-accent/50 rounded-lg max-w-lg w-full shadow-[0_0_50px_rgba(201,39,45,0.3)] animate-pulse-slow">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden">
+      {/* Pulsing Red Vignette Background */}
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="absolute inset-0 bg-black/80 backdrop-blur-sm bg-[radial-gradient(ellipse_at_center,_transparent_0%,_rgba(201,39,45,0.25)_100%)] pointer-events-none"
+      />
+      
+      <motion.div 
+        initial={{ scale: 0.9, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        className="bg-glass border border-accent/50 rounded-lg max-w-lg w-full shadow-[0_0_50px_rgba(201,39,45,0.3)] animate-pulse-slow relative z-10"
+      >
         {/* Header */}
         <div className="bg-accent/20 border-b border-accent/50 p-4 flex items-center gap-3">
           <Zap size={24} className="text-accent animate-bounce" />
@@ -61,7 +74,7 @@ export function MatchMomentModal({ moment, onChoice }: MatchMomentModalProps) {
             ))}
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }

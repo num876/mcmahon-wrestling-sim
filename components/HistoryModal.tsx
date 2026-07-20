@@ -1,11 +1,13 @@
-import { PastShow, BookedSegment } from '@/types/game'
+import { PastShow, BookedSegment, Talent } from '@/types/game'
 
 interface HistoryModalProps {
   shows: PastShow[]
+  roster: Talent[]
   onClose: () => void
 }
 
-export function HistoryModal({ shows, onClose }: HistoryModalProps) {
+export function HistoryModal({ shows, roster, onClose }: HistoryModalProps) {
+  const getTalentName = (id: string) => roster.find(t => t.id === id)?.name || id
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
       <div className="bg-surface border border-border rounded-md w-full max-w-4xl h-[80vh] flex flex-col">
@@ -38,7 +40,7 @@ export function HistoryModal({ shows, onClose }: HistoryModalProps) {
                         <span className="text-gold/80">{segment.style}</span>
                       </div>
                       <div className="text-gray-400 truncate">
-                        {segment.talentIds.length > 0 ? segment.talentIds.join(' vs ') : 'Empty Segment'}
+                        {segment.talentIds.length > 0 ? segment.talentIds.map(getTalentName).join(' vs ') : 'Empty Segment'}
                       </div>
                     </div>
                   )) : (
